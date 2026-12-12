@@ -1,0 +1,33 @@
+name: Build Jiekou Manager
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Rename App to Jiekou
+        run: |
+          sed -i 's/<string name="app_name">KernelSU<\/string>/<string name="app_name">借口<\/string>/g' manager/app/src/main/res/values/strings.xml
+
+      - name: Build APK
+        run: |
+          cd manager
+          chmod +x gradlew
+          ./gradlew assembleRelease -PKSU_PACKAGE_NAME=com.jiekou
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Jiekou-Manager-APK
+          path: manager/app/build/outputs/apk/release/*.apk
