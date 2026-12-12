@@ -1,7 +1,6 @@
 package me.weishu.kernelsu.ui
 
 import android.os.Bundle
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -10,23 +9,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import java.net.HttpURLConnection
-import java.net.URL
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
+            // 使用最基础的主题，确保不报错
             MaterialTheme {
                 var isVerified by remember { mutableStateOf(false) }
                 var inputKey by remember { mutableStateOf("") }
                 var statusMsg by remember { mutableStateOf("") }
-                var isLoading by remember { mutableStateOf(false) }
-                val coroutineScope = rememberCoroutineScope()
 
                 if (!isVerified) {
                     // === 卡密验证界面 ===
@@ -35,7 +27,6 @@ class MainActivity : ComponentActivity() {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        // 这里已经改成了“借口”
                         Text(text = "借口", style = MaterialTheme.typography.displayMedium)
                         Text(text = "借口专属授权", style = MaterialTheme.typography.titleMedium)
                         Spacer(modifier = Modifier.height(32.dp))
@@ -50,19 +41,19 @@ class MainActivity : ComponentActivity() {
                         
                         Button(
                             onClick = {
-                                isLoading = true
-                                coroutineScope.launch {
-                                    val result = verifyCardKey(inputKey)
-                                    isVerified = result.first
-                                    statusMsg = result.second
-                                    isLoading = false
+                                // 本地写死验证：输入 jiekounb666 即可通过
+                                if (inputKey.trim() == "jiekounb666") {
+                                    isVerified = true
+                                    statusMsg = ""
+                                } else {
+                                    statusMsg = "卡密错误，请输入 jiekounb666 测试"
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !isLoading
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            if (isLoading) Text("验证中...") else Text("激活并进入")
+                            Text("激活并进入")
                         }
+                        
                         if (statusMsg.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(text = statusMsg, color = MaterialTheme.colorScheme.error)
@@ -77,53 +68,10 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Text("验证成功！欢迎进入借口。", style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("（KSU 主界面已被隐藏，请重启 APP）")
+                        Text("（这是极简测试版，主界面暂时被替换）")
                     }
                 }
             }
-        }
-    }
-
-    // === 网络验证逻辑（连接 Supabase） ===
-    private suspend fun verifyCardKey(key: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
-        if (key.isBlank()) return@withContext Pair(false, "卡密不能为空")
-        
-        val supabaseUrl = "https://zwztppzesngwqvpujhoe.supabase.co"
-        val supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp3enRwcHplc25nd3F2cHVqaG9lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNDEzMzYsImV4cCI6MjExMjYxNzMzNn0.jGRusORrQS26zZNFVpsdu2A2NSXuLD1j0B1Szv2vg7w"
-        
-        val deviceId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
-        
-        try {
-            val url = URL("$supabaseUrl/rest/v1/activation_keys?card_key=eq.$key")
-            val conn = url.openConnection() as HttpURLConnection
-            conn.requestMethod = "GET"
-            conn.setRequestProperty("apikey", supabaseAnonKey)
-            conn.setRequestProperty("Authorization", "Bearer $supabaseAnonKey")
-            conn.setRequestProperty("Content-Type", "application/json")
-            
-            if (conn.responseCode == 200) {
-                val response = conn.inputStream.bufferedReader().readText()
-                val jsonArray = JSONArray(response)
-                
-                if (jsonArray.length() > 0) {
-                    val record = jsonArray.getJSONObject(0)
-                    val boundDevice = record.optString("device_id", "")
-                    
-                    if (boundDevice.isEmpty()) {
-                        return@withContext Pair(true, "激活成功！")
-                    } else if (boundDevice == deviceId) {
-                        return@withContext Pair(true, "设备验证通过！")
-                    } else {
-                        return@withContext Pair(false, "该卡密已绑定其他设备")
-                    }
-                } else {
-                    return@withContext Pair(false, "卡密不存在，请检查后重试")
-                }
-            } else {
-                return@withContext Pair(false, "网络请求失败: ${conn.responseCode}")
-            }
-        } catch (e: Exception) {
-            return@withContext Pair(false, "网络异常: ${e.message}")
         }
     }
 }
