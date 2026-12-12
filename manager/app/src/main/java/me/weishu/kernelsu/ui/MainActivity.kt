@@ -35,14 +35,15 @@ class MainActivity : ComponentActivity() {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Text(text = "NIGHT", style = MaterialTheme.typography.displayMedium)
-                        Text(text = "独立卡密验证", style = MaterialTheme.typography.titleMedium)
+                        // 这里已经改成了“借口”
+                        Text(text = "借口", style = MaterialTheme.typography.displayMedium)
+                        Text(text = "借口专属授权", style = MaterialTheme.typography.titleMedium)
                         Spacer(modifier = Modifier.height(32.dp))
                         
                         OutlinedTextField(
                             value = inputKey,
                             onValueChange = { inputKey = it },
-                            label = { Text("Night 卡密") },
+                            label = { Text("请输入借口卡密") },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(modifier = Modifier.height(16.dp))
@@ -69,8 +70,6 @@ class MainActivity : ComponentActivity() {
                     }
                 } else {
                     // === 验证成功后的界面 ===
-                    // 注意：这里为了测试，做成了简易的成功页。
-                    // 如果你要真正的KSU主界面，后续需要把原版界面的代码放回这里。
                     Column(
                         modifier = Modifier.fillMaxSize(),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -95,7 +94,6 @@ class MainActivity : ComponentActivity() {
         val deviceId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
         
         try {
-            // 查询 Supabase 表
             val url = URL("$supabaseUrl/rest/v1/activation_keys?card_key=eq.$key")
             val conn = url.openConnection() as HttpURLConnection
             conn.requestMethod = "GET"
