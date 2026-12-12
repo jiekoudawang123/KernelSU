@@ -16,6 +16,14 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Configure Gradle Properties
+        run: |
+          cd manager
+          echo 'org.gradle.parallel=true' >> gradle.properties
+          echo 'org.gradle.vfs.watch=true' >> gradle.properties
+          echo 'org.gradle.jvmargs=-Xmx2048m' >> gradle.properties
+          sed -i 's/org.gradle.configuration-cache=true//g' gradle.properties
+
       - name: Rename App to Jiekou
         run: |
           sed -i 's/<string name="app_name">KernelSU<\/string>/<string name="app_name">借口<\/string>/g' manager/app/src/main/res/values/strings.xml
@@ -24,7 +32,7 @@ jobs:
         run: |
           cd manager
           chmod +x gradlew
-          ./gradlew assembleRelease -PKSU_PACKAGE_NAME=com.jiekou
+          ./gradlew :app:assembleRelease -PKSU_PACKAGE_NAME=com.jiekou -PKSU_NAME=借口
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
